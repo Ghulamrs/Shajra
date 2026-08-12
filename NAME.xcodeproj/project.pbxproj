@@ -22,6 +22,7 @@
 		B1B2C0010000000000000102 /* ShajraMergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C0010000000000000101 /* ShajraMergeTests.swift */; };
 		B1B2C0010000000000000104 /* ShajraDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C0010000000000000103 /* ShajraDocumentTests.swift */; };
 		B1B2C0010000000000000106 /* ShippedTreeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C0010000000000000105 /* ShippedTreeTests.swift */; };
+		B1B2C0010000000000000108 /* WordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C0010000000000000107 /* WordingTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -52,6 +53,7 @@
 		B1B2C0010000000000000101 /* ShajraMergeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShajraMergeTests.swift; sourceTree = "<group>"; };
 		B1B2C0010000000000000103 /* ShajraDocumentTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShajraDocumentTests.swift; sourceTree = "<group>"; };
 		B1B2C0010000000000000105 /* ShippedTreeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShippedTreeTests.swift; sourceTree = "<group>"; };
+		B1B2C0010000000000000107 /* WordingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WordingTests.swift; sourceTree = "<group>"; };
 		B1B2C00100000000000000F1 /* ShajraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShajraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -125,6 +127,7 @@
 				B1B2C0010000000000000101 /* ShajraMergeTests.swift */,
 				B1B2C0010000000000000103 /* ShajraDocumentTests.swift */,
 				B1B2C0010000000000000105 /* ShippedTreeTests.swift */,
+				B1B2C0010000000000000107 /* WordingTests.swift */,
 			);
 			path = ShajraTests;
 			sourceTree = "<group>";
@@ -249,6 +252,7 @@
 				B1B2C0010000000000000102 /* ShajraMergeTests.swift in Sources */,
 				B1B2C0010000000000000104 /* ShajraDocumentTests.swift in Sources */,
 				B1B2C0010000000000000106 /* ShippedTreeTests.swift in Sources */,
+				B1B2C0010000000000000108 /* WordingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
