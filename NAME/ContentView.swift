@@ -343,7 +343,9 @@ struct RemovalSheet: View {
 
                 if removal.sons > 0 {
                     Button(action: { choose(.promoteToGrandfather) }) {
-                        Text("Delete only him — his \(removal.sons) sons move to \(removal.fatherName)")
+                        Text(removal.sons == 1
+                             ? "Delete only him — his son moves to \(removal.fatherName)"
+                             : "Delete only him — his \(removal.sons) sons move to \(removal.fatherName)")
                     }
                 }
 
@@ -359,7 +361,13 @@ struct RemovalSheet: View {
     private var summary: String {
         removal.sons == 0
             ? "He has no sons recorded."
-            : "He has \(removal.sons) sons, and \(removal.descendants) men below him altogether."
+            : "He has \(counted(removal.sons, "son", "sons")), and \(counted(removal.descendants, "man", "men")) below him altogether."
+    }
+
+    /// A man with one son is the ordinary case at the foot of the tree, so
+    /// the count and its noun have to agree or the sentence reads as a slip.
+    private func counted(_ n: Int, _ one: String, _ many: String) -> String {
+        "\(n) \(n == 1 ? one : many)"
     }
 
     private func choose(_ policy: SonsPolicy) {
