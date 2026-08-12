@@ -28,7 +28,15 @@ final class ShajraStore: ObservableObject {
     /// True once an edit has been saved to the Documents copy.
     @Published private(set) var edited: Bool
 
+    /// Set when a newer tree arrived with an app update and the reader has not
+    /// yet decided what to do about it.
+    @Published private(set) var pendingUpdate: Shajra.ShippedUpdate?
+
+    /// What the last merge did. Shown once, then cleared.
+    @Published var lastMerge: MergeReport?
+
     private var document: ShajraDocument?
+    private var shipped: ShajraDocument?
 
     init() {
         edited = Shajra.hasEdits
@@ -39,9 +47,11 @@ final class ShajraStore: ObservableObject {
 
     func reload() {
         do {
-            let document = try Shajra.loadDocument()
-            self.document = document
-            self.tree = FamilyTree(root: Shajra.people(from: document))
+            let loaded = try Shajra.load()
+            self.document = loaded.document
+            self.shipped = loaded.shipped
+            self.pendingUpdate = loaded.update
+            self.tree = FamilyTree(root: Shajra.people(from: loaded.document))
             self.problem = nil
         } catch {
             self.document = nil
@@ -50,11 +60,44 @@ final class ShajraStore: ObservableObject {
         }
     }
 
+    // MARK: - A newer tree arrived
+
+    /// Keeps the reader's tree as it is and stops asking about this version.
+    func keepMine() {
+        guard let update = pendingUpdate else { return }
+        do {
+            try Shajra.markSeen(version: update.shipped.version)
+            pendingUpdate = nil
+            reload()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    /// Takes the new tree and carries the reader's own additions and renames
+    /// across. A copy of their tree is put aside first.
+    func mergeShipped() {
+        guard let update = pendingUpdate, let mine = document else { return }
+        do {
+            try Shajra.backupEdits()
+            let (merged, report) = ShajraMerge.merge(mine: mine, onto: update.shipped, base: update.base)
+            try Shajra.save(merged, forkedFrom: update.shipped)
+            try? Shajra.text(for: update.shipped).write(to: Shajra.baseURL, atomically: true, encoding: .utf8)
+            pendingUpdate = nil
+            lastMerge = report
+            reload()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
     /// Throws away every edit and goes back to the tree shipped with the app.
+    /// A copy is put aside first, so this is recoverable.
     func revertToShipped() {
         do {
             try Shajra.discardEdits()
             edited = false
+            pendingUpdate = nil
             reload()
         } catch {
             problem = error.localizedDescription
@@ -97,7 +140,7 @@ final class ShajraStore: ObservableObject {
 
     private func commit(_ updated: ShajraDocument) {
         do {
-            try Shajra.save(updated)
+            try Shajra.save(updated, forkedFrom: shipped)
             document = updated
             tree = FamilyTree(root: Shajra.people(from: updated))
             edited = true

@@ -16,6 +16,8 @@
 		A1B2C00100000000000000A2 /* Shajra.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C00100000000000000A1 /* Shajra.swift */; };
 		A1B2C00100000000000000A6 /* ShajraStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C00100000000000000A5 /* ShajraStore.swift */; };
 		A1B2C00100000000000000A8 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C00100000000000000A7 /* SearchView.swift */; };
+		A1B2C0010000000000000AD0 /* UpdateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C0010000000000000AC0 /* UpdateView.swift */; };
+		A1B2C0010000000000000AB0 /* ShajraMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C0010000000000000AA0 /* ShajraMerge.swift */; };
 		A1B2C00100000000000000A4 /* shajra.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C00100000000000000A3 /* shajra.json */; };
 /* End PBXBuildFile section */
 
@@ -31,6 +33,8 @@
 		A1B2C00100000000000000A1 /* Shajra.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Shajra.swift; sourceTree = "<group>"; };
 		A1B2C00100000000000000A5 /* ShajraStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShajraStore.swift; sourceTree = "<group>"; };
 		A1B2C00100000000000000A7 /* SearchView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		A1B2C0010000000000000AC0 /* UpdateView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateView.swift; sourceTree = "<group>"; };
+		A1B2C0010000000000000AA0 /* ShajraMerge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShajraMerge.swift; sourceTree = "<group>"; };
 		A1B2C00100000000000000A3 /* shajra.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = shajra.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -74,6 +78,8 @@
 				A1B2C00100000000000000A1 /* Shajra.swift */,
 				A1B2C00100000000000000A5 /* ShajraStore.swift */,
 				A1B2C00100000000000000A7 /* SearchView.swift */,
+				A1B2C0010000000000000AC0 /* UpdateView.swift */,
+				A1B2C0010000000000000AA0 /* ShajraMerge.swift */,
 				A1B2C00100000000000000A3 /* shajra.json */,
 			);
 			path = NAME;
@@ -162,6 +168,8 @@
 				A1B2C00100000000000000A2 /* Shajra.swift in Sources */,
 				A1B2C00100000000000000A6 /* ShajraStore.swift in Sources */,
 				A1B2C00100000000000000A8 /* SearchView.swift in Sources */,
+				A1B2C0010000000000000AD0 /* UpdateView.swift in Sources */,
+				A1B2C0010000000000000AB0 /* ShajraMerge.swift in Sources */,
 				9616A7C423D2B20800028E0B /* AppDelegate.swift in Sources */,
 				9616A7C623D2B20800028E0B /* SceneDelegate.swift in Sources */,
 				9616A7C823D2B20800028E0B /* ContentView.swift in Sources */,

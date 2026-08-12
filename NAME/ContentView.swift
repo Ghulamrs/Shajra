@@ -22,6 +22,42 @@ struct ContentView: View {
                 PersonList(fatherID: nil)
             }
         }
+        // A newer tree arriving is put to the reader before anything else, and
+        // the report on what a merge did follows it.
+        .sheet(item: arrival) { arrival in
+            switch arrival {
+            case .update(let update):
+                UpdateView(update: update).environmentObject(store)
+            case .report(let report):
+                MergeReportView(report: report)
+            }
+        }
+    }
+
+    /// Bound through a single binding because one view may carry one sheet.
+    private var arrival: Binding<Arrival?> {
+        Binding(
+            get: {
+                if let report = store.lastMerge { return .report(report) }
+                if let update = store.pendingUpdate { return .update(update) }
+                return nil
+            },
+            set: { value in
+                if value == nil { store.lastMerge = nil }
+            }
+        )
+    }
+
+    private enum Arrival: Identifiable {
+        case update(Shajra.ShippedUpdate)
+        case report(MergeReport)
+
+        var id: String {
+            switch self {
+            case .update(let update): return "update-\(update.shipped.version)"
+            case .report: return "report"
+            }
+        }
     }
 }
 
