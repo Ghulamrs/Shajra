@@ -26,7 +26,7 @@ struct ContentView: View {
                         }
                     }
                 }
-                .navigationBarTitle(Text(member.name).foregroundColor(.red), displayMode: .inline)
+                .navigationBarTitle(Text(member.name), displayMode: .inline)
             }
             .font(.system(size: 20.0))
             .foregroundColor(Color(red: 0, green: 0.5, blue: 0.25))
@@ -38,6 +38,10 @@ struct ContentView: View {
                     }
             })
         }
+    }
+    
+    init() {
+        print(names)
     }
 }
 

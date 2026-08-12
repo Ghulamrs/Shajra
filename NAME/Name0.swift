@@ -15,7 +15,27 @@ struct Name: Identifiable, Codable {
     var   factor: Float
     var    level: Int
 }
-
+extension Name: CustomStringConvertible {
+    var description: String {
+        var text = "\(name)"
+        if !children.isEmpty {
+            text += "{" + children.map { $0.description }.joined(separator: ", ") + "}\n"
+        }
+        return text
+    }
+}
+/*
+extension Name: CustomStringConvertible {
+    var description: String {
+        let name1 = name.replacingOccurrences(of: " ", with: "_")
+        var text = String("let m\(name1) = Member(name: \"\(name)\", family: ") // ])
+        if !children.isEmpty {
+            text += "[" + children.map { "m"+$0.name.replacingOccurrences(of: " ", with: "_") }.joined(separator: ", ") + "])\n"
+        }
+        return text
+    }
+}
+*/
 ///////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////// Incesstor Family (XFamily) ///////////////////////////////
