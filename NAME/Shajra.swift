@@ -69,6 +69,11 @@ struct ShajraDocument {
     /// man's id is never handed to somebody else.
     var nextNumber: Int
 
+    /// Which shipped version this tree was forked from. Only the edited copy
+    /// carries it; the tree in the app bundle has none. When a later release
+    /// ships a higher `version`, this is what says the reader has not seen it.
+    var basedOn: Int?
+
     mutating func mintID() -> String {
         let id = String(format: "p%03d", nextNumber)
         nextNumber += 1
@@ -77,12 +82,13 @@ struct ShajraDocument {
 }
 
 extension ShajraDocument: Codable {
-    private enum CodingKeys: String, CodingKey { case version, pot, nextID, root }
+    private enum CodingKeys: String, CodingKey { case version, pot, nextID, basedOn, root }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
         pot     = try container.decodeIfPresent(Double.self, forKey: .pot) ?? 1800
+        basedOn = try container.decodeIfPresent(Int.self, forKey: .basedOn)
         root    = try container.decode(Node.self, forKey: .root)
 
         // An older file has no nextID, and a hand-edited one may have gaps.
@@ -98,6 +104,7 @@ extension ShajraDocument: Codable {
         try container.encode(version, forKey: .version)
         try container.encode(pot, forKey: .pot)
         try container.encode(nextNumber, forKey: .nextID)
+        try container.encodeIfPresent(basedOn, forKey: .basedOn)
         try container.encode(root, forKey: .root)
     }
 
@@ -152,15 +159,62 @@ enum Shajra {
         return documents.appendingPathComponent("shajra.json")
     }
 
+    /// A snapshot of the shipped tree the edited copy was forked from, kept so
+    /// that a later release can tell a reader's change apart from the
+    /// maintainer's. Without it only a two-way merge is possible.
+    static var baseURL: URL {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return documents.appendingPathComponent("shajra-base.json")
+    }
+
     static var hasEdits: Bool {
         FileManager.default.fileExists(atPath: editableURL.path)
     }
 
-    /// Reads the edited copy if there is one, otherwise the one shipped in the app.
-    static func loadDocument(resource: String = "shajra") throws -> ShajraDocument {
-        if hasEdits {
-            return try decode(contentsOf: editableURL, named: editableURL.lastPathComponent)
+    /// What the app found on disk, and whether a newer tree arrived with the app.
+    struct LoadedTree {
+        let document: ShajraDocument
+        let shipped: ShajraDocument
+        let update: ShippedUpdate?
+    }
+
+    /// A newer tree came with an app update and the reader has not seen it.
+    struct ShippedUpdate {
+        let shipped: ShajraDocument
+        /// The tree the reader forked from. Absent for edits made before the
+        /// app started keeping a snapshot.
+        let base: ShajraDocument?
+        let basedOn: Int
+    }
+
+    /// Reads the edited copy if there is one, otherwise the one shipped in the
+    /// app, and reports when a newer shipped tree is waiting.
+    static func load(resource: String = "shajra") throws -> LoadedTree {
+        let shipped = try loadShipped(resource: resource)
+
+        guard hasEdits else {
+            return LoadedTree(document: shipped, shipped: shipped, update: nil)
         }
+
+        let mine = try decode(contentsOf: editableURL, named: editableURL.lastPathComponent)
+
+        // An edit made before the app recorded this was forked from version 1,
+        // which is the only version that had shipped by then.
+        let basedOn = mine.basedOn ?? 1
+
+        guard shipped.version > basedOn else {
+            return LoadedTree(document: mine, shipped: shipped, update: nil)
+        }
+
+        let base = try? decode(contentsOf: baseURL, named: baseURL.lastPathComponent)
+        return LoadedTree(
+            document: mine,
+            shipped: shipped,
+            update: ShippedUpdate(shipped: shipped, base: base, basedOn: basedOn)
+        )
+    }
+
+    static func loadShipped(resource: String = "shajra") throws -> ShajraDocument {
         guard let bundled = Bundle.main.url(forResource: resource, withExtension: "json") else {
             throw ShajraError.fileMissing("\(resource).json")
         }
@@ -184,13 +238,18 @@ enum Shajra {
     }
 
     /// Throws away every edit and goes back to the tree shipped with the app.
-    static func discardEdits() throws {
-        guard hasEdits else { return }
+    /// A copy is put aside first, so this is recoverable.
+    @discardableResult
+    static func discardEdits() throws -> URL? {
+        guard hasEdits else { return nil }
+        let backup = try backupEdits()
         do {
             try FileManager.default.removeItem(at: editableURL)
+            try? FileManager.default.removeItem(at: baseURL)
         } catch {
             throw ShajraError.unwritable(editableURL.lastPathComponent, error)
         }
+        return backup
     }
 
     // MARK: - Writing
@@ -203,23 +262,66 @@ enum Shajra {
     /// not promise key order, and a file kept in git should produce the same
     /// bytes every time so a diff shows the man who changed and nothing else.
     static func text(for document: ShajraDocument) -> String {
-        """
-        {
-          "version": \(document.version),
-          "pot": \(number(document.pot)),
-          "nextID": \(document.nextNumber),
-          "root": \(json(document.root, indent: 1))
+        var out = "{\n"
+        out += "  \"version\": \(document.version),\n"
+        out += "  \"pot\": \(number(document.pot)),\n"
+        out += "  \"nextID\": \(document.nextNumber),\n"
+        if let basedOn = document.basedOn {
+            out += "  \"basedOn\": \(basedOn),\n"
         }
-
-        """
+        out += "  \"root\": \(json(document.root, indent: 1))\n"
+        out += "}\n"
+        return out
     }
 
-    static func save(_ document: ShajraDocument) throws {
+    /// Saves the working tree. The first save also puts down a snapshot of the
+    /// shipped tree it was forked from, which is what makes a later three-way
+    /// merge possible.
+    static func save(_ document: ShajraDocument, forkedFrom shipped: ShajraDocument?) throws {
+        var document = document
+
+        if document.basedOn == nil, let shipped = shipped {
+            document.basedOn = shipped.version
+        }
+
         do {
             try text(for: document).write(to: editableURL, atomically: true, encoding: .utf8)
         } catch {
             throw ShajraError.unwritable(editableURL.lastPathComponent, error)
         }
+
+        if let shipped = shipped, !FileManager.default.fileExists(atPath: baseURL.path) {
+            // Best effort: losing the snapshot costs a three-way merge later,
+            // not the reader's tree, so it must not fail the save.
+            try? text(for: shipped).write(to: baseURL, atomically: true, encoding: .utf8)
+        }
+    }
+
+    /// Copies the working tree aside before it is replaced. Returns where it went.
+    @discardableResult
+    static func backupEdits() throws -> URL? {
+        guard hasEdits else { return nil }
+
+        let stamp = ISO8601DateFormatter().string(from: Date())
+            .replacingOccurrences(of: ":", with: "-")
+        let destination = editableURL
+            .deletingLastPathComponent()
+            .appendingPathComponent("shajra-backup-\(stamp).json")
+
+        do {
+            try FileManager.default.copyItem(at: editableURL, to: destination)
+        } catch {
+            throw ShajraError.unwritable(destination.lastPathComponent, error)
+        }
+        return destination
+    }
+
+    /// Records that the reader has seen the shipped tree, so they stop being asked.
+    static func markSeen(version: Int) throws {
+        guard hasEdits else { return }
+        var mine = try decode(contentsOf: editableURL, named: editableURL.lastPathComponent)
+        mine.basedOn = version
+        try save(mine, forkedFrom: nil)
     }
 
     private static func json(_ node: Node, indent level: Int) -> String {
