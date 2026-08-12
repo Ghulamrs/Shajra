@@ -9,70 +9,56 @@
 import SwiftUI
 
 struct ContentView: View {
-    let names = XFamily.all()
-    var body: some View {
-        NavigationView {
-            List(names) { member in
-                NavigationLink(destination: NextView(members: member.children)) {
-                    VStack(alignment: .leading) {
-                        HStack {
-                            Text("\(member.name)")
-                            Spacer()
-                            Image(systemName: "star.fill")
-                                .foregroundColor(.yellow)
-                            Text(String(format: "%.1f", member.factor))
-                                .foregroundColor(.red)
-                                .font(.system(size: 14.0))
-                        }
-                    }
-                }
-                .navigationBarTitle(Text(member.name), displayMode: .inline)
-            }
-            .font(.system(size: 20.0))
-            .foregroundColor(Color(red: 0, green: 0.5, blue: 0.25))
-            .navigationBarItems(trailing:
-                Button("Show") {
-                    let encoder = JSONEncoder()
-                    if let data = try? encoder.encode(self.names) {
-                        print(String(data: data, encoding: .utf8)!)
-                    }
-            })
+    private let tree: FamilyTree?
+    private let failure: String?
+
+    init() {
+        do {
+            tree = try Shajra.load()
+            failure = nil
+        } catch {
+            tree = nil
+            failure = error.localizedDescription
         }
     }
-    
-    init() {
-        print(names)
+
+    var body: some View {
+        NavigationView {
+            if let tree = tree {
+                PersonList(title: "Shajra", people: [tree.root])
+            } else {
+                Text(failure ?? "shajra.json could not be loaded.")
+                    .foregroundColor(.red)
+                    .padding()
+                    .navigationBarTitle(Text("Shajra"), displayMode: .inline)
+            }
+        }
     }
 }
 
-struct NextView: View {
-    var members: [Name]
+/// One screen of brothers. Tapping a man shows his sons on the next screen,
+/// so this single view covers every generation.
+struct PersonList: View {
+    let title: String
+    let people: [Person]
+
     var body: some View {
-        NavigationView {
-            List(members) { member in
-                NavigationLink(destination: NextView(members: member.children)) {
-                    HStack {
-                        Text("\(member.name)")
-                        Spacer()
-                        Image(systemName: "star.fill")
-                            .foregroundColor(.yellow)
-                        Text(String(format: "%.1f", member.factor))
-                            .foregroundColor(.red)
-                            .font(.system(size: 14.0))
-                    }
+        List(people) { person in
+            NavigationLink(destination: PersonList(title: person.name, people: person.children)) {
+                HStack {
+                    Text(person.name)
+                    Spacer()
+                    Image(systemName: "star.fill")
+                        .foregroundColor(.yellow)
+                    Text(String(format: "%.1f", person.share))
+                        .foregroundColor(.red)
+                        .font(.system(size: 14.0))
                 }
-                .navigationBarTitle(Text(member.name), displayMode: .inline)
             }
-            .font(.system(size: 20.0))
-            .foregroundColor(Color(red: 0, green: 0.5, blue: 0.25))
-            .navigationBarItems(trailing:
-                Button("Show") {
-                    let encoder = JSONEncoder()
-                    if let data = try? encoder.encode(self.members) {
-                        print(String(data: data, encoding: .utf8)!)
-                    }
-            })
         }
+        .font(.system(size: 20.0))
+        .foregroundColor(Color(red: 0, green: 0.5, blue: 0.25))
+        .navigationBarTitle(Text(title), displayMode: .inline)
     }
 }
 
