@@ -8,6 +8,18 @@
 
 import SwiftUI
 
+// MARK: - Wording
+
+/// A count with its noun in agreement: "1 son", "3 sons".
+///
+/// One of a thing is the ordinary case here, not a rare one -- most men at
+/// the foot of the tree have a single son -- so a count that reads "1 sons"
+/// is the wording most readers meet. It is shared rather than fixed at each
+/// use because the same slip was written three times over.
+func counted(_ n: Int, _ one: String, _ many: String) -> String {
+    "\(n) \(n == 1 ? one : many)"
+}
+
 struct ContentView: View {
     @EnvironmentObject var store: ShajraStore
 
@@ -362,12 +374,6 @@ struct RemovalSheet: View {
         removal.sons == 0
             ? "He has no sons recorded."
             : "He has \(counted(removal.sons, "son", "sons")), and \(counted(removal.descendants, "man", "men")) below him altogether."
-    }
-
-    /// A man with one son is the ordinary case at the foot of the tree, so
-    /// the count and its noun have to agree or the sentence reads as a slip.
-    private func counted(_ n: Int, _ one: String, _ many: String) -> String {
-        "\(n) \(n == 1 ? one : many)"
     }
 
     private func choose(_ policy: SonsPolicy) {

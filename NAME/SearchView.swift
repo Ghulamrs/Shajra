@@ -26,7 +26,7 @@ struct SearchView: View {
 
                 List {
                     if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                        Text("\(store.tree?.count ?? 0) men recorded.")
+                        Text("\(counted(store.tree?.count ?? 0, "man", "men")) recorded.")
                             .foregroundColor(.secondary)
                             .font(.system(size: 15.0))
                     } else if results.isEmpty {
@@ -56,7 +56,7 @@ struct SearchView: View {
     private var heading: String {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return "Search" }
-        return results.count == 1 ? "1 match" : "\(results.count) matches"
+        return counted(results.count, "match", "matches")
     }
 
     /// The line matters more than the name here: four different men in this
