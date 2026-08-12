@@ -19,7 +19,20 @@
 		A1B2C0010000000000000AD0 /* UpdateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C0010000000000000AC0 /* UpdateView.swift */; };
 		A1B2C0010000000000000AB0 /* ShajraMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C0010000000000000AA0 /* ShajraMerge.swift */; };
 		A1B2C00100000000000000A4 /* shajra.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C00100000000000000A3 /* shajra.json */; };
+		B1B2C0010000000000000102 /* ShajraMergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C0010000000000000101 /* ShajraMergeTests.swift */; };
+		B1B2C0010000000000000104 /* ShajraDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C0010000000000000103 /* ShajraDocumentTests.swift */; };
+		B1B2C0010000000000000106 /* ShippedTreeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C0010000000000000105 /* ShippedTreeTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B1B2C00100000000000000FB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9616A7B823D2B20800028E0B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9616A7BF23D2B20800028E0B;
+			remoteInfo = NAME;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		9616A7C023D2B20800028E0B /* Family.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Family.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -36,10 +49,21 @@
 		A1B2C0010000000000000AC0 /* UpdateView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateView.swift; sourceTree = "<group>"; };
 		A1B2C0010000000000000AA0 /* ShajraMerge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShajraMerge.swift; sourceTree = "<group>"; };
 		A1B2C00100000000000000A3 /* shajra.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = shajra.json; sourceTree = "<group>"; };
+		B1B2C0010000000000000101 /* ShajraMergeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShajraMergeTests.swift; sourceTree = "<group>"; };
+		B1B2C0010000000000000103 /* ShajraDocumentTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShajraDocumentTests.swift; sourceTree = "<group>"; };
+		B1B2C0010000000000000105 /* ShippedTreeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShippedTreeTests.swift; sourceTree = "<group>"; };
+		B1B2C00100000000000000F1 /* ShajraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShajraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		9616A7BD23D2B20800028E0B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1B2C00100000000000000F5 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -53,6 +77,7 @@
 			isa = PBXGroup;
 			children = (
 				9616A7C223D2B20800028E0B /* NAME */,
+				B1B2C00100000000000000F2 /* ShajraTests */,
 				9616A7C123D2B20800028E0B /* Products */,
 			);
 			sourceTree = "<group>";
@@ -61,6 +86,7 @@
 			isa = PBXGroup;
 			children = (
 				9616A7C023D2B20800028E0B /* Family.app */,
+				B1B2C00100000000000000F1 /* ShajraTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -93,6 +119,16 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
+		B1B2C00100000000000000F2 /* ShajraTests */ = {
+			isa = PBXGroup;
+			children = (
+				B1B2C0010000000000000101 /* ShajraMergeTests.swift */,
+				B1B2C0010000000000000103 /* ShajraDocumentTests.swift */,
+				B1B2C0010000000000000105 /* ShippedTreeTests.swift */,
+			);
+			path = ShajraTests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -113,6 +149,24 @@
 			productReference = 9616A7C023D2B20800028E0B /* Family.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B1B2C00100000000000000F3 /* ShajraTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1B2C00100000000000000F7 /* Build configuration list for PBXNativeTarget "ShajraTests" */;
+			buildPhases = (
+				B1B2C00100000000000000F4 /* Sources */,
+				B1B2C00100000000000000F5 /* Frameworks */,
+				B1B2C00100000000000000F6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B1B2C00100000000000000FA /* PBXTargetDependency */,
+			);
+			name = ShajraTests;
+			productName = ShajraTests;
+			productReference = B1B2C00100000000000000F1 /* ShajraTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -125,6 +179,10 @@
 				TargetAttributes = {
 					9616A7BF23D2B20800028E0B = {
 						CreatedOnToolsVersion = 11.3;
+					};
+					B1B2C00100000000000000F3 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 9616A7BF23D2B20800028E0B;
 					};
 				};
 			};
@@ -142,6 +200,7 @@
 			projectRoot = "";
 			targets = (
 				9616A7BF23D2B20800028E0B /* NAME */,
+				B1B2C00100000000000000F3 /* ShajraTests */,
 			);
 		};
 /* End PBXProject section */
@@ -155,6 +214,13 @@
 				9616A7CD23D2B20900028E0B /* Preview Assets.xcassets in Resources */,
 				9616A7CA23D2B20900028E0B /* Assets.xcassets in Resources */,
 				A1B2C00100000000000000A4 /* shajra.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1B2C00100000000000000F6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -176,7 +242,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1B2C00100000000000000F4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1B2C0010000000000000102 /* ShajraMergeTests.swift in Sources */,
+				B1B2C0010000000000000104 /* ShajraDocumentTests.swift in Sources */,
+				B1B2C0010000000000000106 /* ShippedTreeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1B2C00100000000000000FA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9616A7BF23D2B20800028E0B /* NAME */;
+			targetProxy = B1B2C00100000000000000FB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		9616A7CE23D2B20900028E0B /* LaunchScreen.storyboard */ = {
@@ -344,6 +428,40 @@
 			};
 			name = Release;
 		};
+		B1B2C00100000000000000F8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 5PXM46LJJF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.2;
+				PRODUCT_BUNDLE_IDENTIFIER = PQR.ShajraTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Family.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Family";
+			};
+			name = Debug;
+		};
+		B1B2C00100000000000000F9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 5PXM46LJJF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.2;
+				PRODUCT_BUNDLE_IDENTIFIER = PQR.ShajraTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Family.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Family";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -361,6 +479,15 @@
 			buildConfigurations = (
 				9616A7D523D2B20900028E0B /* Debug */,
 				9616A7D623D2B20900028E0B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1B2C00100000000000000F7 /* Build configuration list for PBXNativeTarget "ShajraTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1B2C00100000000000000F8 /* Debug */,
+				B1B2C00100000000000000F9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

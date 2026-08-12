@@ -8,6 +8,18 @@
 
 import SwiftUI
 
+// MARK: - Wording
+
+/// A count with its noun in agreement: "1 son", "3 sons".
+///
+/// One of a thing is the ordinary case here, not a rare one -- most men at
+/// the foot of the tree have a single son -- so a count that reads "1 sons"
+/// is the wording most readers meet. It is shared rather than fixed at each
+/// use because the same slip was written three times over.
+func counted(_ n: Int, _ one: String, _ many: String) -> String {
+    "\(n) \(n == 1 ? one : many)"
+}
+
 struct ContentView: View {
     @EnvironmentObject var store: ShajraStore
 
@@ -90,18 +102,8 @@ struct PersonList: View {
             }
 
             ForEach(people) { person in
-                NavigationLink(destination: PersonList(fatherID: person.id)) {
-                    row(for: person)
-                }
-                .contextMenu {
-                    Button(action: { afterMenu(renamePrompt(for: person)) }) { Text("Rename") }
-                    Button(action: { afterMenu(addSonPrompt(to: person)) }) { Text("Add son") }
-                    if person.id != store.tree?.root.id {
-                        Button(action: { afterMenu(removalPrompt(for: person)) }) { Text("Delete") }
-                    }
-                }
+                swipeableRow(for: person)
             }
-            .onDelete(perform: swipeToDelete)
         }
         .font(.system(size: 20.0))
         .foregroundColor(Color(red: 0, green: 0.5, blue: 0.25))
@@ -153,6 +155,57 @@ struct PersonList: View {
         }
     }
 
+    /// Deliberately not `.onDelete`. That gesture takes the row out of the
+    /// list's own state as it happens, before the handler has decided
+    /// anything — and this handler only raises a confirmation. Cancelling it
+    /// therefore left the man on screen deleted while he was still in the
+    /// file, which reads as having lost him.
+    ///
+    /// `.swipeActions` runs a plain button instead and leaves the row alone,
+    /// so the list only changes when the tree does. Before iOS 15 there is no
+    /// swipe; the context menu still offers Delete.
+    ///
+    /// The confirmation is raised through `afterGesture` for the same reason a
+    /// context menu's is: the swipe is still sliding shut when its button
+    /// fires, and presenting into that leaves the row stuck out of the list.
+    @ViewBuilder
+    private func swipeableRow(for person: Person) -> some View {
+        if #available(iOS 15.0, *) {
+            link(to: person)
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    if person.id != store.tree?.root.id {
+                        // A plain button tinted red, not `role: .destructive`.
+                        // The destructive role makes the list animate the row
+                        // out as though it had gone, but this button only
+                        // raises a confirmation. The tree is unchanged, so
+                        // SwiftUI's diff has nothing to put back and the man
+                        // stays missing from the screen until the app relaunches.
+                        Button {
+                            afterGesture(removalPrompt(for: person))
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        .tint(.red)
+                    }
+                }
+        } else {
+            link(to: person)
+        }
+    }
+
+    private func link(to person: Person) -> some View {
+        NavigationLink(destination: PersonList(fatherID: person.id)) {
+            row(for: person)
+        }
+        .contextMenu {
+            Button(action: { afterGesture(renamePrompt(for: person)) }) { Text("Rename") }
+            Button(action: { afterGesture(addSonPrompt(to: person)) }) { Text("Add son") }
+            if person.id != store.tree?.root.id {
+                Button(action: { afterGesture(removalPrompt(for: person)) }) { Text("Delete") }
+            }
+        }
+    }
+
     /// Offered on every screen: the tree runs twelve generations deep, so
     /// walking back to the top to look somebody up is no use.
     private var searchButton: some View {
@@ -176,10 +229,10 @@ struct PersonList: View {
 
     // MARK: - Starting an edit
 
-    /// A context menu is still dismissing when its button fires. Presenting
-    /// into that dismissal leaves an empty husk of a sheet on screen, so the
-    /// prompt waits for the menu to finish going away.
-    private func afterMenu(_ next: Prompt) {
+    /// A context menu or a swipe is still closing when its button fires.
+    /// Presenting into that leaves the sheet an empty husk, or the row stuck
+    /// out of the list, so the prompt waits for the gesture to finish.
+    private func afterGesture(_ next: Prompt) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             self.prompt = next
         }
@@ -207,12 +260,6 @@ struct PersonList: View {
         ))
     }
 
-    private func swipeToDelete(_ offsets: IndexSet) {
-        guard let offset = offsets.first, people.indices.contains(offset) else { return }
-        let person = people[offset]
-        guard person.id != store.tree?.root.id else { return }
-        prompt = removalPrompt(for: person)
-    }
 }
 
 // MARK: - Prompts
@@ -308,7 +355,9 @@ struct RemovalSheet: View {
 
                 if removal.sons > 0 {
                     Button(action: { choose(.promoteToGrandfather) }) {
-                        Text("Delete only him — his \(removal.sons) sons move to \(removal.fatherName)")
+                        Text(removal.sons == 1
+                             ? "Delete only him — his son moves to \(removal.fatherName)"
+                             : "Delete only him — his \(removal.sons) sons move to \(removal.fatherName)")
                     }
                 }
 
@@ -324,7 +373,7 @@ struct RemovalSheet: View {
     private var summary: String {
         removal.sons == 0
             ? "He has no sons recorded."
-            : "He has \(removal.sons) sons, and \(removal.descendants) men below him altogether."
+            : "He has \(counted(removal.sons, "son", "sons")), and \(counted(removal.descendants, "man", "men")) below him altogether."
     }
 
     private func choose(_ policy: SonsPolicy) {
