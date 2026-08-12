@@ -13,8 +13,9 @@
 		9616A7CA23D2B20900028E0B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9616A7C923D2B20900028E0B /* Assets.xcassets */; };
 		9616A7CD23D2B20900028E0B /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9616A7CC23D2B20900028E0B /* Preview Assets.xcassets */; };
 		9616A7D023D2B20900028E0B /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9616A7CE23D2B20900028E0B /* LaunchScreen.storyboard */; };
-		96E70D4823DA0D63006B3098 /* Name0.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E70D4723DA0D63006B3098 /* Name0.swift */; };
-		96E70D4A23DA0DC7006B3098 /* Name1.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E70D4923DA0DC6006B3098 /* Name1.swift */; };
+		A1B2C00100000000000000A2 /* Shajra.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C00100000000000000A1 /* Shajra.swift */; };
+		A1B2C00100000000000000A6 /* ShajraStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C00100000000000000A5 /* ShajraStore.swift */; };
+		A1B2C00100000000000000A4 /* shajra.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C00100000000000000A3 /* shajra.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,8 +27,9 @@
 		9616A7CC23D2B20900028E0B /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		9616A7CF23D2B20900028E0B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		9616A7D123D2B20900028E0B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		96E70D4723DA0D63006B3098 /* Name0.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Name0.swift; sourceTree = "<group>"; };
-		96E70D4923DA0DC6006B3098 /* Name1.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Name1.swift; sourceTree = "<group>"; };
+		A1B2C00100000000000000A1 /* Shajra.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Shajra.swift; sourceTree = "<group>"; };
+		A1B2C00100000000000000A5 /* ShajraStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShajraStore.swift; sourceTree = "<group>"; };
+		A1B2C00100000000000000A3 /* shajra.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = shajra.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,8 +69,9 @@
 				9616A7CE23D2B20900028E0B /* LaunchScreen.storyboard */,
 				9616A7D123D2B20900028E0B /* Info.plist */,
 				9616A7CB23D2B20900028E0B /* Preview Content */,
-				96E70D4723DA0D63006B3098 /* Name0.swift */,
-				96E70D4923DA0DC6006B3098 /* Name1.swift */,
+				A1B2C00100000000000000A1 /* Shajra.swift */,
+				A1B2C00100000000000000A5 /* ShajraStore.swift */,
+				A1B2C00100000000000000A3 /* shajra.json */,
 			);
 			path = NAME;
 			sourceTree = "<group>";
@@ -142,6 +145,7 @@
 				9616A7D023D2B20900028E0B /* LaunchScreen.storyboard in Resources */,
 				9616A7CD23D2B20900028E0B /* Preview Assets.xcassets in Resources */,
 				9616A7CA23D2B20900028E0B /* Assets.xcassets in Resources */,
+				A1B2C00100000000000000A4 /* shajra.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -152,8 +156,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				96E70D4823DA0D63006B3098 /* Name0.swift in Sources */,
-				96E70D4A23DA0DC7006B3098 /* Name1.swift in Sources */,
+				A1B2C00100000000000000A2 /* Shajra.swift in Sources */,
+				A1B2C00100000000000000A6 /* ShajraStore.swift in Sources */,
 				9616A7C423D2B20800028E0B /* AppDelegate.swift in Sources */,
 				9616A7C623D2B20800028E0B /* SceneDelegate.swift in Sources */,
 				9616A7C823D2B20800028E0B /* ContentView.swift in Sources */,
