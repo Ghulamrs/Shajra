@@ -9,28 +9,17 @@
 import SwiftUI
 
 struct ContentView: View {
-    private let tree: FamilyTree?
-    private let failure: String?
-
-    init() {
-        do {
-            tree = try Shajra.load()
-            failure = nil
-        } catch {
-            tree = nil
-            failure = error.localizedDescription
-        }
-    }
+    @EnvironmentObject var store: ShajraStore
 
     var body: some View {
         NavigationView {
-            if let tree = tree {
-                PersonList(title: "Shajra", people: [tree.root])
-            } else {
-                Text(failure ?? "shajra.json could not be loaded.")
+            if store.tree == nil {
+                Text(store.problem ?? "shajra.json could not be loaded.")
                     .foregroundColor(.red)
                     .padding()
                     .navigationBarTitle(Text("Shajra"), displayMode: .inline)
+            } else {
+                PersonList(fatherID: nil)
             }
         }
     }
@@ -38,32 +27,266 @@ struct ContentView: View {
 
 /// One screen of brothers. Tapping a man shows his sons on the next screen,
 /// so this single view covers every generation.
+///
+/// The men shown are read from the store on every redraw rather than passed
+/// in, so a screen already on the navigation stack shows an edit straight away.
 struct PersonList: View {
-    let title: String
-    let people: [Person]
+    @EnvironmentObject var store: ShajraStore
+
+    /// Whose sons are on screen. nil on the first screen, which shows the
+    /// root himself rather than his sons.
+    let fatherID: String?
+
+    @State private var prompt: Prompt?
 
     var body: some View {
-        List(people) { person in
-            NavigationLink(destination: PersonList(title: person.name, people: person.children)) {
-                HStack {
-                    Text(person.name)
-                    Spacer()
-                    Image(systemName: "star.fill")
-                        .foregroundColor(.yellow)
-                    Text(String(format: "%.1f", person.share))
-                        .foregroundColor(.red)
-                        .font(.system(size: 14.0))
+        List {
+            if let problem = store.problem {
+                Text(problem)
+                    .foregroundColor(.red)
+                    .font(.system(size: 14.0))
+            }
+
+            if people.isEmpty {
+                Text("No sons recorded.")
+                    .foregroundColor(.secondary)
+                    .font(.system(size: 16.0))
+            }
+
+            ForEach(people) { person in
+                NavigationLink(destination: PersonList(fatherID: person.id)) {
+                    row(for: person)
+                }
+                .contextMenu {
+                    Button(action: { afterMenu(renamePrompt(for: person)) }) { Text("Rename") }
+                    Button(action: { afterMenu(addSonPrompt(to: person)) }) { Text("Add son") }
+                    if person.id != store.tree?.root.id {
+                        Button(action: { afterMenu(removalPrompt(for: person)) }) { Text("Delete") }
+                    }
                 }
             }
+            .onDelete(perform: swipeToDelete)
         }
         .font(.system(size: 20.0))
         .foregroundColor(Color(red: 0, green: 0.5, blue: 0.25))
         .navigationBarTitle(Text(title), displayMode: .inline)
+        .navigationBarItems(trailing: addButton)
+        .sheet(item: $prompt) { prompt in
+            // One sheet for both kinds of prompt: on iOS 13 a view may only
+            // carry a single .sheet, and a second one is silently ignored.
+            switch prompt {
+            case .name(let entry):
+                NameSheet(entry: entry)
+            case .removal(let removal):
+                RemovalSheet(removal: removal) { policy in
+                    store.remove(removal.id, sons: policy)
+                }
+            }
+        }
+    }
+
+    // MARK: - What is on screen
+
+    private var people: [Person] {
+        guard let tree = store.tree else { return [] }
+        guard let fatherID = fatherID else { return [tree.root] }
+        return tree.person(fatherID)?.children ?? []
+    }
+
+    private var title: String {
+        guard let fatherID = fatherID, let father = store.tree?.person(fatherID) else {
+            return "Shajra"
+        }
+        return father.name
+    }
+
+    private func row(for person: Person) -> some View {
+        HStack {
+            Text(person.name)
+            Spacer()
+            Image(systemName: "star.fill")
+                .foregroundColor(.yellow)
+            Text(String(format: "%.1f", person.share))
+                .foregroundColor(.red)
+                .font(.system(size: 14.0))
+        }
+    }
+
+    /// Only offered below the first screen: the root has no father to add him to.
+    private var addButton: some View {
+        Group {
+            if let fatherID = fatherID, let father = store.tree?.person(fatherID) {
+                Button(action: { prompt = addSonPrompt(to: father) }) {
+                    Image(systemName: "plus")
+                        .imageScale(.large)
+                }
+            }
+        }
+    }
+
+    // MARK: - Starting an edit
+
+    /// A context menu is still dismissing when its button fires. Presenting
+    /// into that dismissal leaves an empty husk of a sheet on screen, so the
+    /// prompt waits for the menu to finish going away.
+    private func afterMenu(_ next: Prompt) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            self.prompt = next
+        }
+    }
+
+    private func addSonPrompt(to father: Person) -> Prompt {
+        .name(NameEntry(title: "Son of \(father.name)", text: "") { name in
+            store.addSon(named: name, to: father.id)
+        })
+    }
+
+    private func renamePrompt(for person: Person) -> Prompt {
+        .name(NameEntry(title: "Rename", text: person.name) { name in
+            store.rename(person.id, to: name)
+        })
+    }
+
+    private func removalPrompt(for person: Person) -> Prompt {
+        .removal(Removal(
+            id: person.id,
+            name: person.name,
+            descendants: store.tree?.descendantCount(of: person.id) ?? 0,
+            sons: person.children.count,
+            fatherName: store.tree?.father(of: person.id)?.name ?? "his father"
+        ))
+    }
+
+    private func swipeToDelete(_ offsets: IndexSet) {
+        guard let offset = offsets.first, people.indices.contains(offset) else { return }
+        let person = people[offset]
+        guard person.id != store.tree?.root.id else { return }
+        prompt = removalPrompt(for: person)
+    }
+}
+
+// MARK: - Prompts
+
+enum Prompt: Identifiable {
+    case name(NameEntry)
+    case removal(Removal)
+
+    var id: String {
+        switch self {
+        case .name(let entry): return "name-\(entry.id)"
+        case .removal(let removal): return "removal-\(removal.id)"
+        }
+    }
+}
+
+/// A pending rename or addition. The closure is what to do with the typed name.
+struct NameEntry: Identifiable {
+    let id = UUID()
+    let title: String
+    let text: String
+    let commit: (String) -> Void
+}
+
+struct Removal: Identifiable {
+    let id: String
+    let name: String
+    let descendants: Int
+    let sons: Int
+    let fatherName: String
+}
+
+// MARK: - Typing a name
+
+struct NameSheet: View {
+    @Environment(\.presentationMode) private var presentationMode
+
+    let entry: NameEntry
+    @State private var text: String = ""
+
+    var body: some View {
+        NavigationView {
+            VStack {
+                TextField("Name", text: $text)
+                    .font(.system(size: 20.0))
+                    .padding()
+                Spacer()
+            }
+            .navigationBarTitle(Text(entry.title), displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("Cancel") { dismiss() },
+                trailing: Button("Save") {
+                    entry.commit(text)
+                    dismiss()
+                }
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            )
+        }
+        .onAppear { text = entry.text }
+    }
+
+    private func dismiss() {
+        presentationMode.wrappedValue.dismiss()
+    }
+}
+
+// MARK: - Removing a man
+
+/// A man with sons cannot be removed without saying what becomes of them,
+/// so the choice is always put to the reader rather than assumed.
+struct RemovalSheet: View {
+    @Environment(\.presentationMode) private var presentationMode
+
+    let removal: Removal
+    let confirm: (SonsPolicy) -> Void
+
+    var body: some View {
+        NavigationView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(summary)
+                    .font(.system(size: 17.0))
+                    .foregroundColor(.secondary)
+                    .padding(.top)
+
+                Button(action: { choose(.removeDescendants) }) {
+                    Text(removal.sons == 0
+                         ? "Delete \(removal.name)"
+                         : "Delete him and the \(removal.descendants) below him")
+                        .foregroundColor(.red)
+                }
+
+                if removal.sons > 0 {
+                    Button(action: { choose(.promoteToGrandfather) }) {
+                        Text("Delete only him — his \(removal.sons) sons move to \(removal.fatherName)")
+                    }
+                }
+
+                Spacer()
+            }
+            .font(.system(size: 18.0))
+            .padding(.horizontal)
+            .navigationBarTitle(Text("Delete \(removal.name)?"), displayMode: .inline)
+            .navigationBarItems(leading: Button("Cancel") { dismiss() })
+        }
+    }
+
+    private var summary: String {
+        removal.sons == 0
+            ? "He has no sons recorded."
+            : "He has \(removal.sons) sons, and \(removal.descendants) men below him altogether."
+    }
+
+    private func choose(_ policy: SonsPolicy) {
+        confirm(policy)
+        dismiss()
+    }
+
+    private func dismiss() {
+        presentationMode.wrappedValue.dismiss()
     }
 }
 
 struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
-        ContentView()
+        ContentView().environmentObject(ShajraStore())
     }
 }

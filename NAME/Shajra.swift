@@ -2,13 +2,15 @@
 //  Shajra.swift
 //  NAME
 //
-//  Reads the family tree from shajra.json.
+//  The family tree: what it looks like on disk, how it is read, how it is
+//  written back, and the derived form the views work with.
 //
 
 import Foundation
 
-// MARK: - What the app works with
+// MARK: - What the views work with
 
+/// A man, as the app displays him. Built from a Node; never edited directly.
 struct Person: Identifiable, Hashable {
     let id: String
     let name: String
@@ -17,41 +19,115 @@ struct Person: Identifiable, Hashable {
     /// Generations below the root. Worked out while loading, never written down.
     let depth: Int
 
-    /// This person's slice of the pot: his father's share split evenly between
-    /// the brothers. Worked out while loading, never written down.
+    /// This man's slice of the pot: his father's share split between the
+    /// brothers. Worked out while loading, never written down.
     let share: Double
 }
 
-// MARK: - What shajra.json looks like on disk
+// MARK: - What lives in shajra.json
 
-private struct ShajraFile: Decodable {
-    let version: Int
-    let pot: Double
-    let root: Node
+/// A man as stored. This is the editable form.
+struct Node {
+    var id: String
+    var name: String
+    var children: [Node]
+
+    init(id: String, name: String, children: [Node] = []) {
+        self.id = id
+        self.name = name
+        self.children = children
+    }
 }
 
-private struct Node: Decodable {
-    let id: String?
-    let name: String
-    let children: [Node]
-
+extension Node: Codable {
     private enum CodingKeys: String, CodingKey { case id, name, children }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        id       = try container.decodeIfPresent(String.self, forKey: .id)
+        // A hand-added man may have no id yet; ShajraDocument mints one on load.
+        id       = try container.decodeIfPresent(String.self, forKey: .id) ?? ""
         name     = try container.decode(String.self, forKey: .name)
         // A man with no sons simply leaves "children" out.
         children = try container.decodeIfPresent([Node].self, forKey: .children) ?? []
     }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        if !children.isEmpty { try container.encode(children, forKey: .children) }
+    }
 }
 
-// MARK: - Loading
+/// The whole file.
+struct ShajraDocument {
+    var version: Int
+    var pot: Double
+    var root: Node
+
+    /// The number the next minted id will use. Persisted so that a deleted
+    /// man's id is never handed to somebody else.
+    var nextNumber: Int
+
+    mutating func mintID() -> String {
+        let id = String(format: "p%03d", nextNumber)
+        nextNumber += 1
+        return id
+    }
+}
+
+extension ShajraDocument: Codable {
+    private enum CodingKeys: String, CodingKey { case version, pot, nextID, root }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        pot     = try container.decodeIfPresent(Double.self, forKey: .pot) ?? 1800
+        root    = try container.decode(Node.self, forKey: .root)
+
+        // An older file has no nextID, and a hand-edited one may have gaps.
+        // Starting above the highest number in use is always safe.
+        let stated = try container.decodeIfPresent(Int.self, forKey: .nextID)
+        nextNumber = max(stated ?? 1, Self.highestNumber(in: root) + 1)
+
+        mintMissingIDs()
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(version, forKey: .version)
+        try container.encode(pot, forKey: .pot)
+        try container.encode(nextNumber, forKey: .nextID)
+        try container.encode(root, forKey: .root)
+    }
+
+    private static func highestNumber(in node: Node) -> Int {
+        let mine = node.id.hasPrefix("p") ? Int(node.id.dropFirst()) ?? 0 : 0
+        return node.children.reduce(mine) { max($0, highestNumber(in: $1)) }
+    }
+
+    /// Gives an id to anyone added to the file by hand without one.
+    ///
+    /// Walks a copy: minting mutates self, and self already holds the tree,
+    /// so walking `root` in place would be two overlapping writes.
+    private mutating func mintMissingIDs() {
+        func walk(_ node: inout Node) {
+            if node.id.isEmpty { node.id = mintID() }
+            for index in node.children.indices { walk(&node.children[index]) }
+        }
+        var copy = root
+        walk(&copy)
+        root = copy
+    }
+}
+
+// MARK: - Reading
 
 enum ShajraError: LocalizedError {
     case fileMissing(String)
     case unreadable(String, Error)
     case malformed(file: String, at: String, detail: String)
+    case unwritable(String, Error)
 
     var errorDescription: String? {
         switch self {
@@ -61,18 +137,37 @@ enum ShajraError: LocalizedError {
             return "\(file) could not be read: \(error.localizedDescription)"
         case .malformed(let file, let path, let detail):
             return "\(file) is malformed at \(path): \(detail)"
+        case .unwritable(let file, let error):
+            return "\(file) could not be saved: \(error.localizedDescription)"
         }
     }
 }
 
 enum Shajra {
-    static func load(resource: String = "shajra") throws -> FamilyTree {
-        let filename = "\(resource).json"
 
-        guard let url = Bundle.main.url(forResource: resource, withExtension: "json") else {
-            throw ShajraError.fileMissing(filename)
+    /// Where edits are kept. The copy in the app bundle is read-only, so the
+    /// first edit writes a copy here and that copy is preferred from then on.
+    static var editableURL: URL {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return documents.appendingPathComponent("shajra.json")
+    }
+
+    static var hasEdits: Bool {
+        FileManager.default.fileExists(atPath: editableURL.path)
+    }
+
+    /// Reads the edited copy if there is one, otherwise the one shipped in the app.
+    static func loadDocument(resource: String = "shajra") throws -> ShajraDocument {
+        if hasEdits {
+            return try decode(contentsOf: editableURL, named: editableURL.lastPathComponent)
         }
+        guard let bundled = Bundle.main.url(forResource: resource, withExtension: "json") else {
+            throw ShajraError.fileMissing("\(resource).json")
+        }
+        return try decode(contentsOf: bundled, named: "\(resource).json")
+    }
 
+    private static func decode(contentsOf url: URL, named filename: String) throws -> ShajraDocument {
         let data: Data
         do {
             data = try Data(contentsOf: url)
@@ -80,34 +175,110 @@ enum Shajra {
             throw ShajraError.unreadable(filename, error)
         }
 
-        let file: ShajraFile
         do {
-            file = try JSONDecoder().decode(ShajraFile.self, from: data)
+            return try JSONDecoder().decode(ShajraDocument.self, from: data)
         } catch let error as DecodingError {
             let (path, detail) = describe(error)
             throw ShajraError.malformed(file: filename, at: path, detail: detail)
         }
-
-        return FamilyTree(root: build(file.root, path: "0", depth: 0, share: file.pot))
     }
 
-    /// Turns a decoded node into a Person, filling in depth and share on the way down.
-    private static func build(_ node: Node, path: String, depth: Int, share: Double) -> Person {
+    /// Throws away every edit and goes back to the tree shipped with the app.
+    static func discardEdits() throws {
+        guard hasEdits else { return }
+        do {
+            try FileManager.default.removeItem(at: editableURL)
+        } catch {
+            throw ShajraError.unwritable(editableURL.lastPathComponent, error)
+        }
+    }
+
+    // MARK: - Writing
+
+    /// Writes the tree back out in the same shape it is read in: two-space
+    /// indentation, "id" then "name" then "children", and "children" left out
+    /// entirely for a man with no sons.
+    ///
+    /// Hand-rolled rather than handed to JSONEncoder because JSONEncoder does
+    /// not promise key order, and a file kept in git should produce the same
+    /// bytes every time so a diff shows the man who changed and nothing else.
+    static func text(for document: ShajraDocument) -> String {
+        """
+        {
+          "version": \(document.version),
+          "pot": \(number(document.pot)),
+          "nextID": \(document.nextNumber),
+          "root": \(json(document.root, indent: 1))
+        }
+
+        """
+    }
+
+    static func save(_ document: ShajraDocument) throws {
+        do {
+            try text(for: document).write(to: editableURL, atomically: true, encoding: .utf8)
+        } catch {
+            throw ShajraError.unwritable(editableURL.lastPathComponent, error)
+        }
+    }
+
+    private static func json(_ node: Node, indent level: Int) -> String {
+        let pad = String(repeating: "  ", count: level)
+        let inner = String(repeating: "  ", count: level + 1)
+
+        var out = "{\n"
+        out += "\(inner)\"id\": \"\(escape(node.id))\",\n"
+        out += "\(inner)\"name\": \"\(escape(node.name))\""
+
+        if !node.children.isEmpty {
+            out += ",\n\(inner)\"children\": [\n"
+            out += node.children
+                .map { inner + "  " + json($0, indent: level + 2) }
+                .joined(separator: ",\n")
+            out += "\n\(inner)]"
+        }
+
+        out += "\n\(pad)}"
+        return out
+    }
+
+    /// Writes a round number without a trailing ".0" so "pot" stays 1800.
+    private static func number(_ value: Double) -> String {
+        value == value.rounded() && abs(value) < 1e15
+            ? String(Int(value))
+            : String(value)
+    }
+
+    private static func escape(_ string: String) -> String {
+        string
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "\\n")
+            .replacingOccurrences(of: "\t", with: "\\t")
+    }
+
+    // MARK: - Deriving
+
+    /// Turns the stored tree into the displayed one, filling in depth and
+    /// share on the way down.
+    static func people(from document: ShajraDocument) -> Person {
+        build(document.root, depth: 0, share: document.pot)
+    }
+
+    private static func build(_ node: Node, depth: Int, share: Double) -> Person {
         let childShare = node.children.isEmpty ? 0 : share / Double(node.children.count)
 
         return Person(
-            id: node.id ?? path,
+            id: node.id,
             name: node.name,
-            children: node.children.enumerated().map { index, child in
-                build(child, path: "\(path).\(index)", depth: depth + 1, share: childShare)
-            },
+            children: node.children.map { build($0, depth: depth + 1, share: childShare) },
             depth: depth,
             share: share
         )
     }
 
     /// Turns a DecodingError into the position in the file and what went wrong,
-    /// so a stray comma points at a person rather than at the whole document.
+    /// so a stray comma points at a man rather than at the whole document.
     private static func describe(_ error: DecodingError) -> (path: String, detail: String) {
         let context: DecodingError.Context
         let detail: String
@@ -164,6 +335,8 @@ struct FamilyTree {
 
     func person(_ id: String) -> Person? { byID[id] }
 
+    func father(of id: String) -> Person? { fatherID[id].flatMap { byID[$0] } }
+
     /// Everyone whose name contains `query`, ignoring case and accents.
     func search(_ query: String) -> [Person] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -174,7 +347,7 @@ struct FamilyTree {
             .sorted { ($0.depth, $0.name, $0.id) < ($1.depth, $1.name, $1.id) }
     }
 
-    /// The line from this person back to the root, nearest father first.
+    /// The line from this man back to the root, nearest father first.
     func ancestors(of id: String) -> [Person] {
         var line: [Person] = []
         var cursor = fatherID[id]
@@ -188,5 +361,12 @@ struct FamilyTree {
     func brothers(of id: String) -> [Person] {
         guard let father = fatherID[id], let person = byID[father] else { return [] }
         return person.children.filter { $0.id != id }
+    }
+
+    /// How many men sit below this one, not counting himself.
+    func descendantCount(of id: String) -> Int {
+        guard let person = byID[id] else { return 0 }
+        func count(_ p: Person) -> Int { p.children.reduce(p.children.count) { $0 + count($1) } }
+        return count(person)
     }
 }
