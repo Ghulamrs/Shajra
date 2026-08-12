@@ -70,7 +70,10 @@ struct PersonList: View {
         .font(.system(size: 20.0))
         .foregroundColor(Color(red: 0, green: 0.5, blue: 0.25))
         .navigationBarTitle(Text(title), displayMode: .inline)
-        .navigationBarItems(trailing: addButton)
+        .navigationBarItems(trailing: HStack(spacing: 20) {
+            searchButton
+            addButton
+        })
         .sheet(item: $prompt) { prompt in
             // One sheet for both kinds of prompt: on iOS 13 a view may only
             // carry a single .sheet, and a second one is silently ignored.
@@ -81,6 +84,8 @@ struct PersonList: View {
                 RemovalSheet(removal: removal) { policy in
                     store.remove(removal.id, sons: policy)
                 }
+            case .search:
+                SearchView().environmentObject(store)
             }
         }
     }
@@ -109,6 +114,15 @@ struct PersonList: View {
             Text(String(format: "%.1f", person.share))
                 .foregroundColor(.red)
                 .font(.system(size: 14.0))
+        }
+    }
+
+    /// Offered on every screen: the tree runs twelve generations deep, so
+    /// walking back to the top to look somebody up is no use.
+    private var searchButton: some View {
+        Button(action: { prompt = .search }) {
+            Image(systemName: "magnifyingglass")
+                .imageScale(.large)
         }
     }
 
@@ -170,11 +184,13 @@ struct PersonList: View {
 enum Prompt: Identifiable {
     case name(NameEntry)
     case removal(Removal)
+    case search
 
     var id: String {
         switch self {
         case .name(let entry): return "name-\(entry.id)"
         case .removal(let removal): return "removal-\(removal.id)"
+        case .search: return "search"
         }
     }
 }
